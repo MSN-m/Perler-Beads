@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isMiniToolHomeViewport, installMiniToolHomeLayout } from '../src/platform/minitool/home-layout.js';
+import { isMiniToolHomeViewport, isMiniToolTabletEditor, installMiniToolHomeLayout } from '../src/platform/minitool/home-layout.js';
 
 function view(width, coarse = false, navigator = {}) {
     const events = {};
@@ -37,4 +37,14 @@ test('tablet actions move below the slogan as the same nodes and return to mobil
     assert.equal(updates, 1); assert.equal(actions.listener(), 'original action');
     win.innerWidth = 900; win.events.resize();
     assert.equal(actions.parentElement, hero); assert.equal(updates, 2);
+});
+
+test('native iPad editor presentation stays consistent on rotation and excludes phone, setup and desktop', () => {
+    const iPad = { platform: 'MacIntel', maxTouchPoints: 5 };
+    for (const width of [768, 834, 1024, 1194, 1366]) {
+        assert.equal(isMiniToolTabletEditor(view(width, false, iPad), true), true);
+        assert.equal(isMiniToolTabletEditor(view(width, false, iPad), false), false);
+    }
+    assert.equal(isMiniToolTabletEditor(view(375, true, iPad), true), false);
+    assert.equal(isMiniToolTabletEditor(view(1440, false, { platform: 'MacIntel', maxTouchPoints: 0 }), true), false);
 });

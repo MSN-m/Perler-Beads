@@ -63,3 +63,149 @@ html[data-minitool-tablet-home] #pattern-preview-layer .pattern-preview-actions 
 html[data-minitool-tablet-home] #pattern-preview-layer #pattern-preview-style-options {
     display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-gap: 8px;
 }
+
+/* Native iPad editor: one header and one toolbar presentation in both orientations. */
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] {
+    position: fixed; inset: 0; padding: var(--minitool-content-top, 44px) 0 0; gap: 0;
+    background: radial-gradient(circle, rgba(160,166,179,.18) 2px, transparent 2.5px) 10px 0 / 21px 21px,
+        linear-gradient(110deg, #e0f3f6, #f2edf8 55%, #fff0f6);
+}
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] .workbench-shell.is-active,
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"][data-viewport="desktop"] #workbench-desktop-shell {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: 70px minmax(0, 1fr) !important; gap: 0 !important;
+}
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #workbench-top-actions {
+    position: relative !important; top: auto !important; left: auto !important; right: auto !important;
+    display: flex !important; flex-wrap: nowrap; width: 100%; height: 70px; min-height: 70px;
+    margin: 0 !important; padding: 8px 6px; border: 0; border-radius: 20px 20px 0 0 !important;
+    background: #fff; box-shadow: none; gap: 0; overflow: visible;
+}
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #workbench-top-title {
+    display: flex; align-items: center; flex: 1 1 0; min-width: 0; gap: 20px; overflow: visible;
+}
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #workbench-top-title > div {
+    position: static; flex: 1 1 0; min-width: 0; width: auto; max-width: none; transform: none;
+}
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #workbench-back-btn {
+    display: inline-flex; flex: 0 0 86px; align-items: center; justify-content: center;
+    width: 86px; height: 50px; padding: 0 16px; border-radius: 28px; background: #f4eff2;
+    color: #272e3e; font-size: 14px;
+}
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #workbench-back-btn::after { content: "返回"; margin-left: 6px; }
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #workbench-back-btn img { width: 16px; height: 16px; }
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #workbench-name-editor { display: flex; align-items: center; min-width: 0; gap: 4px; }
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #workbench-pattern-title {
+    max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    color: #272e3e; font-size: 20px; line-height: 26px; font-weight: 600;
+}
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #workbench-pattern-meta { margin-top: 2px; color: #a0a6b3; font-size: 10px; line-height: 14px; white-space: nowrap; }
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #workbench-rename-btn { display: inline-flex; flex: 0 0 24px; width: 24px; height: 32px; align-items: center; justify-content: center; }
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #workbench-rename-btn img { width: 16px; height: 16px; }
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #workbench-name-editor.is-renaming #workbench-pattern-title,
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #workbench-name-editor.is-renaming #workbench-rename-btn { display: none; }
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #workbench-rename-form:not([hidden]) { display: flex; min-width: 0; width: 100%; align-items: center; }
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #workbench-rename-input { width: 100%; min-width: 0; font-size: 16px; }
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #show-workbench-settings-panel-btn,
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #workbench-tablet-panel-tabs,
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #workbench-top-edit-actions { display: none !important; }
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #workbench-top-mirror-visual {
+    position: static; display: flex; flex: 0 0 44px; flex-direction: column; align-items: center; justify-content: center;
+    width: 44px; height: 44px; margin: 0 36px 0 16px; padding: 0; border: 0; border-radius: 24px;
+    background: #f4eff2; color: #272e3e; font-size: 10px; line-height: 12px;
+}
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #workbench-top-mirror-visual img { display: block; width: 16px; height: 16px; margin-bottom: 2px; }
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #workbench-top-mirror-visual.is-active { background: #de5387; color: #fff; }
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #workbench-top-mirror-visual.is-active img { filter: brightness(0) invert(1); }
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #workbench-top-draft-slot { flex: 0 0 auto; width: auto; max-width: none; }
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #workbench-top-draft-slot #workbench-draft-actions {
+    display: flex !important; align-items: center; width: auto !important; min-width: 0; gap: 0;
+}
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #draft-primary-control {
+    display: flex !important; align-items: center; width: auto; min-width: 0; height: 44px;
+    padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; gap: 20px; overflow: visible;
+}
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #save-draft-btn {
+    position: relative; display: inline-flex; align-items: center; justify-content: center;
+    flex: 0 0 auto; width: auto; min-width: 100px; height: 44px; min-height: 44px; padding: 0 16px;
+    border: 0; border-radius: 26px; background: #f4eff2; color: #272e3e; box-shadow: none; font-size: 13px; gap: 4px;
+}
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #save-draft-btn::before,
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #save-draft-btn .draft-save-icon { display: none; }
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] .draft-save-pc-icon { display: flex; width: 16px; height: 16px; flex: 0 0 16px; align-items: center; justify-content: center; }
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #save-draft-btn .draft-save-label { display: inline; font-size: 13px; white-space: nowrap; }
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #toggle-draft-drawer-btn {
+    position: relative; display: inline-flex; flex: 0 0 44px; align-items: center; justify-content: center;
+    width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 24px;
+    background: #f4eff2; color: #272e3e; box-shadow: none;
+}
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] .draft-records-pc { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] .draft-records-pc-icon { display: block; position: relative; width: 16px; height: 16px; overflow: hidden; }
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] .draft-records-pc-icon img { position: absolute; max-width: none; }
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] .draft-records-dot { left: 1.5px; }
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] .draft-records-line { left: 4.83333px; }
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] .draft-records-pc-icon .row-one { top: 2.83333px; }
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] .draft-records-pc-icon .row-two { top: 7.5px; }
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] .draft-records-pc-icon .row-three { top: 12.16667px; }
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] .draft-records-pc-label { font-size: 10px; line-height: 12px; white-space: nowrap; }
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #toggle-draft-drawer-btn .draft-toggle-caret,
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #toggle-draft-drawer-btn .draft-toggle-pc-caret { display: none; }
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #next-to-step-4 {
+    display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 116px; min-width: 116px;
+    height: 44px; min-height: 44px; margin-left: 90px; padding: 0 16px; border: 0; border-radius: 26px;
+    background: #de5387; color: #fff; box-shadow: none; font-size: 15px; font-weight: 500; white-space: nowrap; gap: 8px;
+}
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #next-to-step-4 .draft-export-icon { order: 2; width: 16px; height: 16px; margin: 0; flex: 0 0 16px; }
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #next-to-step-4 .draft-export-label { display: none; }
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #next-to-step-4 .draft-export-pc-label { display: inline; order: 1; }
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #workbench-stage {
+    min-height: 0; height: 100%; border: 0; border-radius: 0; box-shadow: none;
+}
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #workbench-stage > #quality-check-btn {
+    position: absolute; top: 12px; right: 16px; z-index: 35; display: inline-flex; align-items: center; min-height: 40px;
+}
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #quality-check-btn svg { display: block; width: 16px; height: 16px; margin-right: 4px; }
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #workbench-side-panel { top: calc(var(--minitool-content-top, 44px) + 82px) !important; }
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #workbench-figma-main-toolbar { max-width: calc(100% - 32px); }
+@media (max-width: 1000px) {
+    html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #workbench-top-mirror-visual { margin-right: 20px; }
+    html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #next-to-step-4 { margin-left: 24px; }
+}
+
+/* Context bars replace the legacy hover menus on the native iPad toolbar. */
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #workbench-figma-main-toolbar .workbench-tool-menu { display: none !important; }
+
+/* iPad view controls reuse the existing zoom/reset and global history buttons. */
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #quality-check-btn { display: none !important; }
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #mobile-editor-view-controls:not(.hidden) {
+    position: absolute; top: 16px; left: 16px; right: 16px; z-index: 32;
+    display: flex; align-items: center; justify-content: space-between; pointer-events: none;
+}
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #mobile-editor-view-controls .mobile-editor-zoom,
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #mobile-editor-view-controls #workbench-top-edit-actions {
+    display: flex !important; align-items: center; height: 44px; padding: 0 6px; border-radius: 24px;
+    background: rgba(255,255,255,.94); box-shadow: 0 0 8px #e2eaf0; pointer-events: auto; gap: 8px;
+}
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #mobile-editor-zoom-ratio {
+    min-width: 54px; padding: 6px; border-radius: 16px; background: #f4eff2; color: #272e3e;
+    text-align: center; font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums;
+}
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #mobile-editor-reset-view {
+    min-width: 48px; height: 32px; padding: 0 8px; border: 0; border-radius: 20px; background: #f4eff2;
+    color: #272e3e; font-size: 12px;
+}
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #mobile-editor-view-controls .workbench-top-action-button {
+    display: inline-flex; align-items: center; justify-content: center; width: 36px; min-width: 36px; height: 36px; min-height: 36px;
+    padding: 0; border: 0; border-radius: 50%; background: #f4eff2; color: #272e3e; box-shadow: none;
+}
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #mobile-editor-view-controls .workbench-top-action-icon { width: 18px; height: 18px; }
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #mobile-editor-view-controls .workbench-top-action-button span,
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #mobile-editor-view-controls #workbench-top-cancel-btn { display: none !important; }
+html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #mobile-editor-view-controls .workbench-top-action-button:disabled { opacity: .38; }
+
+/* Desktop-size iPad landscape uses the existing 33px top / 32px left rulers. */
+@media (orientation: landscape) {
+    html[data-minitool-tablet-home] #workbench-layout[data-mode="editor"] #mobile-editor-view-controls:not(.hidden) {
+        top: 41px; left: 40px;
+    }
+}

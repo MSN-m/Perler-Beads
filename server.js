@@ -2,7 +2,12 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-const ROOT = __dirname;
+// A local opt-in keeps this machine on the compiled MiniTool preview after restarts.
+const PREVIEW_ROOT = path.join(__dirname, 'outputs/minitool-ipad-preview/app');
+const USE_LOCAL_PREVIEW = !process.argv[2]
+  && fs.existsSync(path.join(__dirname, '.git/local-minitool-preview'))
+  && fs.existsSync(path.join(PREVIEW_ROOT, 'preview-sdk.js'));
+const ROOT = USE_LOCAL_PREVIEW ? PREVIEW_ROOT : __dirname;
 const PORT = Number(process.env.PORT) || 8080;
 
 // 从命令行参数获取默认首页文件名，如果没有参数则使用 'index.html'

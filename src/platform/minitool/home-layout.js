@@ -5,6 +5,11 @@ export function isMiniToolHomeViewport(view = window) {
     return view.innerWidth < 1024 || view.matchMedia('(pointer: coarse)').matches || iPad;
 }
 
+// Editing uses one native iPad presentation; business viewport semantics stay unchanged.
+export function isMiniToolTabletEditor(view = window, hasPattern = false) {
+    return Boolean(hasPattern) && view.innerWidth >= 768 && isMiniToolHomeViewport(view);
+}
+
 export function installMiniToolHomeLayout(updateUI, view = window, doc = document) {
     const home = doc.getElementById('mobile-home');
     const hero = home && home.querySelector('.mobile-home-hero');

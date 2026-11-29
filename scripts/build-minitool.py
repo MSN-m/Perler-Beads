@@ -75,9 +75,22 @@ def stage_sources(stage, example_groups):
     # An intentionally empty title is a valid saved value, not a missing legacy field.
     text = replace_once(text, "String(draft.patternName || draft.name || '').trim()", "String(draft.patternName ?? draft.name ?? '').trim()", 'unnamed saved diagram dirty check')
     text = text.replace("draft.patternName || draft.name || ''", "draft.patternName ?? draft.name ?? ''")
-    text = "import { isMiniToolHomeViewport } from './platform/minitool/home-layout.js';\n" + text
+    text = "import { isMiniToolHomeViewport, isMiniToolTabletEditor } from './platform/minitool/home-layout.js';\n" + text
     text = replace_once(text, 'if (!isWorkbenchMobileLayout() || AppState.image || hasWorkbenchPattern() || AppState.draftRestorePending) return false;', 'if (!isMiniToolHomeViewport() || AppState.image || hasWorkbenchPattern() || AppState.draftRestorePending) return false;', 'tablet home example entry')
     text = replace_once(text, 'const showMobileHome = isMobile && !hasPattern && !hasImage;', 'const showMobileHome = isMiniToolHomeViewport() && !hasPattern && !hasImage;', 'native tablet home visibility')
+    text = replace_once(text, "const desktopToolbar = getWorkbenchViewportMode() === 'desktop';", "const desktopToolbar = getWorkbenchViewportMode() === 'desktop' || isMiniToolTabletEditor(window, hasPattern);", 'consistent native iPad editor tools')
+    text = replace_once(text, "if (hasPattern && getWorkbenchViewportMode() === 'desktop' && desktopEntryPatternId !== AppState.colorSelectionPatternId)", "if (hasPattern && (getWorkbenchViewportMode() === 'desktop' || isMiniToolTabletEditor(window, hasPattern)) && desktopEntryPatternId !== AppState.colorSelectionPatternId)", 'native iPad initial pan tool')
+    text = replace_once(text, "const mobileViewControls = document.getElementById('mobile-editor-view-controls');", """const mobileViewControls = document.getElementById('mobile-editor-view-controls');
+    const qualityEntry = document.getElementById('quality-check-btn');
+    const qualityParent = isMiniToolTabletEditor(window, hasPattern) ? document.getElementById('workbench-stage') : topActions;
+    if (qualityEntry && qualityParent && qualityEntry.parentElement !== qualityParent) {
+        if (qualityParent === topActions) topActions.insertBefore(qualityEntry, document.getElementById('workbench-top-mirror-visual'));
+        else qualityParent.appendChild(qualityEntry);
+    }""", 'native iPad review entry outside header')
+    text = replace_once(text, "if (hasPattern && isMobile) {\n            if (editActions.parentElement !== mobileViewControls)", "if (hasPattern && (isMobile || isMiniToolTabletEditor(window, hasPattern))) {\n            if (editActions.parentElement !== mobileViewControls)", 'native iPad view history controls')
+    text = replace_once(text, "setHidden('mobile-editor-view-controls', !hasPattern || !isMobile);", "setHidden('mobile-editor-view-controls', !hasPattern || !(isMobile || isMiniToolTabletEditor(window, hasPattern)));", 'native iPad zoom display')
+    # Reuse the PC mirror transaction for the native iPad header, without exposing it on phones/web PAD.
+    text = replace_once(text, "if (!isWorkbenchLayout() || getWorkbenchViewportMode() !== 'desktop' || !hasWorkbenchPattern()) return;", "if (!isWorkbenchLayout() || (getWorkbenchViewportMode() !== 'desktop' && !(window.innerWidth >= 768 && isMiniToolHomeViewport())) || !hasWorkbenchPattern()) return;", 'native iPad header mirror')
     # Reuse phone upload semantics only for the native tablet upload surface.
     text = replace_once(text, 'return isWorkbenchMobileLayout() && Boolean(AppState.image) && !hasWorkbenchPattern();', 'return isMiniToolHomeViewport() && Boolean(AppState.image) && !hasWorkbenchPattern();', 'tablet upload controls')
     text = replace_once(text, 'const mobileUploadSetup = isMobile && hasImage && !hasPattern;', 'const mobileUploadSetup = isMobileUploadSetup();', 'tablet upload UI state')
@@ -91,6 +104,15 @@ def stage_sources(stage, example_groups):
     text = replace_once(text, "button.classList.toggle('hidden', viewportMode === 'tablet');", "button.classList.toggle('hidden', viewportMode === 'tablet' && !isMiniToolHomeViewport());", 'tablet pixel style visibility')
     text = text.replace("getWorkbenchViewportMode() === 'tablet' || (!AppState.patternPreviewPixelGridDetection", "(getWorkbenchViewportMode() === 'tablet' && !isMiniToolHomeViewport()) || (!AppState.patternPreviewPixelGridDetection")
     write(ui, text)
+    renderer = stage / 'src/renderer.js'
+    renderer_text = "import { isMiniToolTabletEditor } from './platform/minitool/home-layout.js';\n" + renderer.read_text()
+    renderer_text = replace_once(renderer_text, "if (AppState.workbenchViewportMode === 'mobile') {\n        const ratio", "if (AppState.workbenchViewportMode === 'mobile' || isMiniToolTabletEditor(window, AppState.pixelData?.length > 0)) {\n        const ratio", 'native iPad live zoom ratio')
+    write(renderer, renderer_text)
+    rename = stage / 'src/features/pattern-rename.js'
+    rename_text = "import { isMiniToolTabletEditor } from '../platform/minitool/home-layout.js';\n" + rename.read_text()
+    rename_text = replace_once(rename_text, "state.workbenchViewportMode === 'desktop' && state.pixelData?.length > 0", "(state.workbenchViewportMode === 'desktop' || isMiniToolTabletEditor(window, state.pixelData?.length > 0)) && state.pixelData?.length > 0", 'native iPad inline rename')
+    rename_text = replace_once(rename_text, "AppState.workbenchViewportMode !== 'desktop') return;", "(AppState.workbenchViewportMode !== 'desktop' && !isMiniToolTabletEditor(window, AppState.pixelData?.length > 0))) return;", 'native iPad rename keyboard')
+    write(rename, rename_text)
     editor = stage / 'src/editor.js'
     text = "import { miniToolStore } from './platform/minitool/storage.js';\n" + editor.read_text()
     text = replace_function(text, 'readColorSelections', 'function readColorSelections() { return miniToolStore.getColorSelections(); }')
@@ -112,17 +134,17 @@ def stage_sources(stage, example_groups):
     text = home.read_text()
     text = replace_once(text, "const response = await fetch('assets/data/mobile-home-patterns.json');\n            if (!response.ok) throw new Error(`HTTP ${response.status}`);\n            const records = await response.json();\n            records.forEach(record => renderPatternCard(grid, record, openExample));", 'installMiniToolExamples(grid, MINI_TOOL_EXAMPLE_GROUPS, openExample);', 'grouped offline examples')
     text = "import { installMiniToolExamples } from '../platform/minitool/example-library.js';\nconst MINI_TOOL_EXAMPLE_GROUPS = " + json.dumps(example_groups, ensure_ascii=True) + ';\n' + text
-    text = "import { isMiniToolHomeViewport } from '../platform/minitool/home-layout.js';\n" + text
+    text = "import { isMiniToolHomeViewport, isMiniToolTabletEditor } from '../platform/minitool/home-layout.js';\n" + text
     text = text.replace("const mobileViewport = '(max-width: 767px)';", "const mobileViewport = '(max-width: 1023px), (pointer: coarse)';")
     text = replace_once(text, 'if (!viewport.matches) return;', 'if (!isMiniToolHomeViewport()) return;', 'native tablet example loading')
     write(home, text)
     drafts = stage / 'src/features/mobile-drafts.js'
-    text = "import { isMiniToolHomeViewport } from '../platform/minitool/home-layout.js';\n" + drafts.read_text()
+    text = "import { isMiniToolHomeViewport, isMiniToolTabletEditor } from '../platform/minitool/home-layout.js';\n" + drafts.read_text()
     text = replace_once(text, "window.matchMedia('(max-width: 767px)')", "window.matchMedia('(max-width: 1023px), (pointer: coarse)')", 'native draft dialog viewport')
     text = replace_once(text, 'if (!event.matches && dialog.open) dialog.close();', 'if (!isMiniToolHomeViewport() && dialog.open) dialog.close();', 'retain tablet drafts across rotation')
     write(drafts, text)
     loading = stage / 'src/features/mobile-loading.js'
-    text = "import { isMiniToolHomeViewport } from '../platform/minitool/home-layout.js';\n" + loading.read_text()
+    text = "import { isMiniToolHomeViewport, isMiniToolTabletEditor } from '../platform/minitool/home-layout.js';\n" + loading.read_text()
     text = replace_once(text, "!window.matchMedia('(max-width: 767px)').matches", '!isMiniToolHomeViewport()', 'tablet upload and generation loading')
     write(loading, text)
     return stage / 'src'
