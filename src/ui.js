@@ -610,6 +610,7 @@ function mountMobilePaletteSheet(mobile) {
     const all = document.getElementById('all-colors-panel');
     if (!dialog || !used || !all) return;
     if (mobile && used.parentElement !== dialog) {
+        all.classList.remove('-translate-x-1/2');
         for (const panel of [used, all]) {
             for (const property of ['position', 'left', 'right', 'top', 'bottom', 'transform']) panel.style.removeProperty(property);
             dialog.append(panel);
@@ -617,6 +618,7 @@ function mountMobilePaletteSheet(mobile) {
     } else if (!mobile && used.parentElement === dialog) {
         if (dialog.open) dialog.close();
         document.getElementById('workbench-stage')?.append(used);
+        all.classList.add('-translate-x-1/2');
         dialog.after(all);
     }
 }
@@ -1557,6 +1559,7 @@ export async function saveWorkbenchAutomatically(options = {}) {
             cropRect: AppState.cropRect ? { ...AppState.cropRect } : null, generationSettings: captureDraftGenerationSettings(),
             sourceImageDataUrl: options.sourceImageDataUrl !== undefined ? options.sourceImageDataUrl
                 : AppState.image ? getCurrentSourceCanvasSnapshot() || AppState.draftSourceImageDataUrl : AppState.draftSourceImageDataUrl,
+            ...(options.sourceImageSize ? { sourceImageSize: options.sourceImageSize } : {}),
             pixelData: pixels
         };
         const previous = (AppState.autoSaves || []).find(item => item.id === record.id);
@@ -2048,6 +2051,15 @@ export function openMobileHomeExample(pattern) {
     return openWorkbenchPattern(pattern);
 }
 
+// A compact recovery image uses the original coordinate space for crops and generation settings.
+function applyRecoveryImageSize(image, size) {
+    if (Number.isInteger(size?.width) && size.width >= image.naturalWidth
+        && Number.isInteger(size.height) && size.height >= image.naturalHeight) {
+        image.width = size.width;
+        image.height = size.height;
+    }
+}
+
 function openWorkbenchPattern(draft, parentDraft = null, versionId = null, automatic = false) {
     AppState.imageAdjustments = normalizeImageAdjustments(Object.fromEntries(
         IMAGE_ADJUSTMENT_KEYS.map(key => [key, draft.generationSettings?.['image-' + key]])
@@ -2142,11 +2154,12 @@ function openWorkbenchPattern(draft, parentDraft = null, versionId = null, autom
             const restoredImage = new Image();
             restoredImage.onload = () => {
                 if (AppState.colorSelectionPatternId !== restorationPatternId) return;
+                if (automatic) applyRecoveryImageSize(restoredImage, draft.sourceImageSize);
                 AppState.image = restoredImage;
                 sourceCanvas.width = restoredImage.width;
                 sourceCanvas.height = restoredImage.height;
                 sourceCtx.clearRect(0, 0, sourceCanvas.width, sourceCanvas.height);
-                sourceCtx.drawImage(restoredImage, 0, 0);
+                sourceCtx.drawImage(restoredImage, 0, 0, sourceCanvas.width, sourceCanvas.height);
                 AppState.originalImageData = sourceCtx.getImageData(0, 0, sourceCanvas.width, sourceCanvas.height);
                 AppState.history = [sourceCtx.getImageData(0, 0, sourceCanvas.width, sourceCanvas.height)];
                 AppState.draftRestorePending = false;
@@ -2923,7 +2936,9 @@ function drawMobileSourcePreview(canvas, image, crop, displayWidth, displayHeigh
         ctx.putImageData(applyImageAdjustments(mobileSourcePreview.sourcePixels, adjustments), 0, 0);
     } else {
         ctx.clearRect(0, 0, width, height);
-        ctx.drawImage(image, crop.x, crop.y, crop.width, crop.height, 0, 0, width, height);
+        const source = image.width !== image.naturalWidth || image.height !== image.naturalHeight
+            ? document.getElementById('source-canvas') : image;
+        ctx.drawImage(source, crop.x, crop.y, crop.width, crop.height, 0, 0, width, height);
     }
     mobileSourcePreview.adjustmentKey = adjustmentKey;
 }
@@ -2968,7 +2983,7 @@ function updateWorkbenchSourcePreview() {
     if (adjusting) {
         drawAdjustedSourcePreview(ctx, { x: 0, y: 0, width: img.width, height: img.height }, sourceWidth, sourceHeight);
     } else {
-        ctx.drawImage(img, 0, 0);
+        ctx.drawImage(img, 0, 0, sourceWidth, sourceHeight);
     }
     renderWorkbenchCropOverlay();
 }
@@ -4056,7 +4071,7 @@ function initSettingsView() {
     container.style.height = `${finalHeight}px`;
     sourceCanvas.width = img.width;
     sourceCanvas.height = img.height;
-    ctxSource.drawImage(img, 0, 0);
+    ctxSource.drawImage(img, 0, 0, sourceCanvas.width, sourceCanvas.height);
 
     // The initial undo entry and crop detector can read the same snapshot.
     const mobileSetup = isMobileUploadSetup();
@@ -4793,6 +4808,7 @@ export async function restoreWorkbenchSetupProgress(record) {
         });
         // A fresh upload or example opened while the image decoded wins.
         if (AppState.image || hasWorkbenchPattern()) return false;
+        applyRecoveryImageSize(img, record.sourceImageSize);
         AppState.image = img;
         resetMobileUploadSettings();
         resetPatternColorSelection(null, record.sourcePatternId);

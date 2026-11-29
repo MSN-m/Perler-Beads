@@ -24,7 +24,7 @@
 #workbench-figma-brush-toolbar {
     position: absolute;
     left: 50%;
-    bottom: 143px;
+    bottom: 108px;
     translate: -50% 0;
     z-index: 31;
     box-sizing: border-box;
@@ -79,7 +79,7 @@
 #workbench-figma-eraser-toolbar {
     position: absolute;
     left: 50%;
-    bottom: 143px;
+    bottom: 108px;
     translate: -50% 0;
     z-index: 31;
     box-sizing: border-box;
@@ -110,7 +110,7 @@
 #workbench-figma-main-toolbar {
     position: absolute;
     top: auto;
-    bottom: 67px;
+    bottom: 32px;
     left: 50%;
     translate: -50% 0;
     transform: none;
@@ -200,7 +200,7 @@
 #workbench-operation-hint {
     position: absolute;
     left: 50%;
-    bottom: 207px;
+    bottom: 172px;
     translate: -50% 0;
     z-index: 32;
     display: flex;
@@ -217,7 +217,7 @@
     pointer-events: none;
 }
 #workbench-operation-hint.hidden { display: none; }
-#workbench-operation-hint[data-kind="replace"] { bottom: 151px; }
+#workbench-operation-hint[data-kind="replace"] { bottom: 116px; }
 .operation-hint-icon { flex: 0 0 16px; }
 .operation-hint-current { margin-right: -8px; }
 .operation-hint-color {
@@ -4868,7 +4868,7 @@ body[data-layout="workbench"] .crop-edge-handle-x {
 
     #mobile-palette-dialog::backdrop { background: rgb(0 0 0 / 40%); }
 
-    body:has(#workbench-layout[data-viewport="mobile"][data-mode="editor"]) #mobile-palette-dialog :is(#palette-panel, #all-colors-panel):not(.hidden) {
+    dialog#mobile-palette-dialog[open] > :is(#palette-panel, #all-colors-panel):not(.hidden) {
         position: relative !important;
         inset: auto !important;
         translate: none !important;
@@ -4876,6 +4876,7 @@ body[data-layout="workbench"] .crop-edge-handle-x {
         display: flex;
         flex-direction: column;
         width: 100% !important;
+        min-width: 0;
         max-width: none !important;
         min-height: min(320px, 72dvh);
         max-height: 72dvh;
