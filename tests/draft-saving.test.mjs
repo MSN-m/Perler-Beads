@@ -275,3 +275,23 @@ test('automatic records capture confirmed adjustments without storing pending co
  assert.equal(AppState.autoSaves[0].generationSettings['image-saturation'], 3);
  assert.equal(AppState.autoSaves[0].generationSettings['image-contrast'], undefined);
 });
+
+test('expanded brush grids save and restore dimensions and pixels, and complete undo matches the saved draft',async()=>{
+ setup();
+ const {expandBrushGrid,captureBrushGrid}=await import('../src/features/brush-grid.js');
+ const {recordPixelAction,undoGlobalEditorOperation,redoGlobalEditorOperation}=await import('../src/editor.js');
+ AppState.stagedPixelData=structuredClone(AppState.pixelData);AppState.generatedPixelData=structuredClone(AppState.pixelData);
+ AppState.editor.undoStack=[];AppState.editor.redoStack=[];AppState.selectedEdgeBeadsIndices=[];
+ await saveWorkbenchDraft();const savedId=AppState.currentDraftId;
+ AppState.paintStroke={indices:[],prevColors:[],seen:new Set()};const hit=expandBrushGrid(-1,-1);
+ AppState.stagedPixelData[hit.idx]={...colors[2]};
+ recordPixelAction({beforeGrid:AppState.paintStroke.gridBefore,afterGrid:captureBrushGrid()});AppState.paintStroke=null;
+ assert.equal(hasUnsavedWorkbenchChanges(),true);
+ undoGlobalEditorOperation();assert.equal(hasUnsavedWorkbenchChanges(),false);
+ assert.deepEqual([AppState.gridWidth,AppState.gridHeight],[2,1]);
+ redoGlobalEditorOperation();await saveWorkbenchDraft();
+ const saved=records.get(savedId);assert.deepEqual([saved.gridWidth,saved.gridHeight],[3,2]);
+ assert.equal(saved.pixelData.length,6);assert.equal(saved.pixelData[0].id,colors[2].id);
+ restoreWorkbenchDraft(savedId);assert.equal(AppState.pixelData[0].id,colors[2].id);
+ assert.equal(AppState.pixelData[4].id,colors[0].id);assert.equal(AppState.gridWidth,3);
+});

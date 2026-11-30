@@ -5,6 +5,7 @@ import { AppState } from './state.js';
 import { getFilteredMardPalette } from './processor.js';
 import { renderResult } from './renderer.js';
 import { PALETTES } from './constants.js';
+import { restoreBrushGrid } from './features/brush-grid.js';
 
 let editorActions = {
     enterColorReplaceMode: null,
@@ -33,6 +34,9 @@ export function mirrorPixelRows(pixels, gridWidth) {
 
 export function beginGlobalEditorSession(pixelData) {
     AppState.editor.originalPixelData = deepClonePixels(pixelData);
+    AppState.editor.originalGridWidth = AppState.gridWidth;
+    AppState.editor.originalGridHeight = AppState.gridHeight;
+    AppState.editor.originalGeneratedPixelData = deepClonePixels(AppState.generatedPixelData);
     AppState.editor.undoStack = [];
     AppState.editor.redoStack = [];
     AppState.editor.hasChanges = false;
@@ -185,6 +189,10 @@ export function rememberPaintColor(color) {
 
 function applyPixelAction(pixels, action, useNextColor) {
     if (!pixels || !action) return;
+    if (action.beforeGrid) {
+        restoreBrushGrid(useNextColor ? action.afterGrid : action.beforeGrid);
+        return;
+    }
     if (Array.isArray(action.indices)) {
         const colors = useNextColor
             ? (action.nextColors || action.indices.map(() => action.nextColor))
@@ -205,6 +213,7 @@ function syncCurrentPixelData() {
 // therefore applies only on redo and reverts on undo.
 export function recordPixelAction(action) {
     if (!action) return false;
+    action.gridWidth = AppState.gridWidth;
     AppState.stagedActions.push(action);
     AppState.editor.undoStack.push({
         pixelAction: action,
@@ -228,9 +237,9 @@ export function recordPixelAction(action) {
 // A mirror toggle is a view orientation, not an undoable edit. Rebase every
 // recorded edit so undo/redo continues to address the same bead after a flip.
 export function mirrorEditorHistory(gridWidth) {
-    const mirrorIndex = (index) => {
-        const row = Math.floor(index / gridWidth);
-        return row * gridWidth + gridWidth - 1 - (index % gridWidth);
+    const mirrorIndex = (index, width) => {
+        const row = Math.floor(index / width);
+        return row * width + width - 1 - (index % width);
     };
     const actions = new Set([
         ...AppState.stagedActions,
@@ -239,8 +248,15 @@ export function mirrorEditorHistory(gridWidth) {
     ]);
     actions.forEach((action) => {
         if (!action) return;
-        if (Array.isArray(action.indices)) action.indices = action.indices.map(mirrorIndex);
-        else if (Number.isInteger(action.index)) action.index = mirrorIndex(action.index);
+        if (action.beforeGrid) {
+            for (const snapshot of [action.beforeGrid, action.afterGrid]) {
+                for (const key of ['pixelData', 'stagedPixelData', 'generatedPixelData']) snapshot[key] = mirrorPixelRows(snapshot[key], snapshot.width);
+            }
+            return;
+        }
+        const width = action.gridWidth || gridWidth;
+        if (Array.isArray(action.indices)) action.indices = action.indices.map(index => mirrorIndex(index, width));
+        else if (Number.isInteger(action.index)) action.index = mirrorIndex(action.index, width);
     });
 }
 
@@ -275,6 +291,9 @@ export function resetGlobalEditorSession() {
     AppState.editor.undoStack = [];
     AppState.editor.redoStack = [];
     AppState.editor.originalPixelData = null;
+    AppState.editor.originalGridWidth = null;
+    AppState.editor.originalGridHeight = null;
+    AppState.editor.originalGeneratedPixelData = null;
     AppState.editor.hasChanges = false;
     AppState.editor.activeTool = 'brush';
 }

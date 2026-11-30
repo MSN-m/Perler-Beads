@@ -1065,6 +1065,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 renderResult(document.getElementById('result-canvas'), AppState.stagedPixelData || AppState.pixelData, AppState.gridWidth, AppState.gridHeight, null);
             } else if (AppState.editor.activeTool !== 'pan') {
                 document.getElementById('figma-main-pan-btn')?.click();
+                renderResult(document.getElementById('result-canvas'), AppState.stagedPixelData || AppState.pixelData, AppState.gridWidth, AppState.gridHeight, AppState.highlightedColorId);
             }
             updateWorkbenchUI();
         }
@@ -1303,7 +1304,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }, true);
         resultCanvas.addEventListener('mouseleave', () => updateEraserHover(null, resultCanvas));
         window.addEventListener('blur', () => { if (endFillSelection()) updateWorkbenchUI(); });
-        resultCanvas.addEventListener('mousedown', (e) => {
+        resultContainer.addEventListener('mousedown', (e) => {
             if (startFillSelection(e)) {
                 e.preventDefault();
             }
@@ -1319,7 +1320,7 @@ document.addEventListener('DOMContentLoaded', () => {
             refreshQualityOverlay();
             updateWorkbenchUI();
         });
-        resultCanvas.addEventListener('touchstart', (e) => {
+        resultContainer.addEventListener('touchstart', (e) => {
             if (e.touches.length >= 2 && AppState.eraserStroke) {
                 endFillSelection();
                 updateWorkbenchUI();

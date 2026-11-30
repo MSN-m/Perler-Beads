@@ -60,7 +60,10 @@ function getGridHitFromPoint(point, resultCanvas) {
 }
 
 function shouldStartPan(e, resultCanvas) {
-    if (AppState.eraserStroke) return false;
+    if (AppState.eraserStroke || (AppState.paintStroke && (!e.touches || e.touches.length < 2))) return false;
+    if ((!e.touches || e.touches.length === 1) && AppState.editor?.activeTool === 'brush'
+        && AppState.fillMode && AppState.fillColor
+        && (e.target === resultCanvas || e.target === document.getElementById('result-container'))) return false;
     if (AppState.editor?.activeTool === 'pan') return true;
     if (AppState.workbenchViewportMode === 'desktop' && AppState.editor?.activeTool === 'palette'
         && (AppState.palettePanelOpen || AppState.allColorsPanelOpen)) return true;
@@ -185,7 +188,7 @@ export function initZoomEvents(resultContainer, resultCanvas, zoomResetBtn, hand
     resultContainer.addEventListener('wheel', (e) => {
 
         e.preventDefault();
-        if (AppState.eraserStroke) return;
+        if (AppState.eraserStroke || AppState.paintStroke) return;
 
         const delta = -e.deltaY;
 
@@ -315,6 +318,7 @@ export function initZoomEvents(resultContainer, resultCanvas, zoomResetBtn, hand
     resultContainer.addEventListener('touchstart', (e) => {
 
         if (mobileGesture || (AppState.workbenchViewportMode === 'mobile' && e.touches.length !== 1)) return;
+        if (e.touches.length >= 2 && AppState.paintStroke) cancelStroke?.();
         if (!shouldStartPan(e, resultCanvas)) return;
 
         e.preventDefault();

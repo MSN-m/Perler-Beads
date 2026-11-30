@@ -581,7 +581,9 @@ export function toggleWorkbenchMirror() {
     AppState.pixelData = mirrorPixelRows(AppState.pixelData, width);
     AppState.stagedPixelData = mirrorPixelRows(AppState.stagedPixelData, width);
     AppState.generatedPixelData = mirrorPixelRows(AppState.generatedPixelData, width);
-    AppState.editor.originalPixelData = mirrorPixelRows(AppState.editor.originalPixelData, width);
+    const originalWidth = AppState.editor.originalGridWidth || width;
+    AppState.editor.originalPixelData = mirrorPixelRows(AppState.editor.originalPixelData, originalWidth);
+    AppState.editor.originalGeneratedPixelData = mirrorPixelRows(AppState.editor.originalGeneratedPixelData, originalWidth);
     AppState.batchReplace.nearBaseline = mirrorPixelRows(AppState.batchReplace.nearBaseline, width);
     mirrorEditorHistory(width);
 
@@ -4660,6 +4662,13 @@ function initEditorView() {
 export function resetPatternToGenerated() {
     if (!AppState.generatedPixelData) return;
     if (!window.confirm('确定要重置当前图纸，放弃所有编辑操作吗？')) return;
+    if (AppState.editor.originalGeneratedPixelData
+        && (AppState.gridWidth !== AppState.editor.originalGridWidth || AppState.gridHeight !== AppState.editor.originalGridHeight)) {
+        AppState.gridWidth = AppState.editor.originalGridWidth;
+        AppState.gridHeight = AppState.editor.originalGridHeight;
+        AppState.generatedPixelData = deepClonePixels(AppState.editor.originalGeneratedPixelData);
+        resetGlobalEditorSession();
+    }
     AppState.pixelData = deepClonePixels(AppState.generatedPixelData);
     AppState.pixelArtData = null;
     AppState.stagedPixelData = null;

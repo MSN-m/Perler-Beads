@@ -93,3 +93,19 @@ test('PC batches and PAD/mobile single exports share sanitized title and Chinese
         assert.deepEqual(AppState, state);
     }
 });
+
+
+test('expanded brush cells are included in regular, mirrored and raw exports without filling blank padding', async () => {
+    setup();
+    const { expandBrushGrid } = await import('../src/features/brush-grid.js');
+    AppState.paintStroke = null; AppState.stagedActions = []; AppState.selectedEdgeBeadsIndices = [];
+    const hit = expandBrushGrid(-1, -1);
+    AppState.stagedPixelData[hit.idx] = { id: 'G', r: 0, g: 240, b: 0, a: 255 };
+    const options = { renderOnly: true, pixelData: AppState.stagedPixelData };
+    for (const render of [downloadImage, downloadMirroredImage, downloadRawImage]) {
+        const result = render(options);
+        assert.equal(result.ctx.fills.filter(([color]) => color === 'rgb(0,240,0)').length, 1);
+        assert.equal(result.ctx.fills.filter(([color]) => color === 'rgb(240,0,0)').length, 1);
+        assert.equal(result.ctx.fills.filter(([color]) => color === 'rgb(0,0,240)').length, 1);
+    }
+});

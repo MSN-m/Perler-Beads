@@ -8,7 +8,8 @@ import { AppState } from '../state.js';
 import { rememberPaintColor, restorePaintColor, restorePaletteToolSession } from '../editor.js';
 import { getThemePrimaryColor } from '../utils.js';
 
-import { renderResult } from '../renderer.js';
+import { renderResult, updateResultTransform } from '../renderer.js';
+import { expandBrushGrid, captureBrushGrid, restoreBrushGrid } from './brush-grid.js';
 
 import { handleDeleteClick, handleColorDeleteClick, handleAreaDeleteClick, startEraserStroke, moveEraserStroke, endEraserStroke, updateEraserHover } from './delete.js';
 
@@ -48,7 +49,7 @@ function drawReceiverOutline(canvas, gx, gy) {
 
 }
 
-export function getGridHitFromEvent(e) {
+export function getGridHitFromEvent(e, allowOutside = false) {
 
     const canvas = document.getElementById('result-canvas');
 
@@ -90,9 +91,9 @@ export function getGridHitFromEvent(e) {
 
     const gy = minY + yOnRenderedGrid;
 
-    if (xOnRenderedGrid < 0 || yOnRenderedGrid < 0 || xOnRenderedGrid >= contentWidth || yOnRenderedGrid >= contentHeight) return null;
+    if (!allowOutside && (xOnRenderedGrid < 0 || yOnRenderedGrid < 0 || xOnRenderedGrid >= contentWidth || yOnRenderedGrid >= contentHeight)) return null;
 
-    if (gx < 0 || gy < 0 || gx >= AppState.gridWidth || gy >= AppState.gridHeight) return null;
+    if (!allowOutside && (gx < 0 || gy < 0 || gx >= AppState.gridWidth || gy >= AppState.gridHeight)) return null;
 
     return { gx, gy, idx: gy * AppState.gridWidth + gx };
 
@@ -929,17 +930,53 @@ export function startFillSelection(e) {
     if (AppState.editor?.activeTool === 'bucket') return false;
     AppState.eraserClickSuppressedUntil = 0;
     if (AppState.editor.activeTool === 'eraser') {
+        if (e.target && e.target !== document.getElementById('result-canvas')) return false;
         if (e.button !== undefined && e.button !== 0) return false;
         const hit = getGridHitFromEvent(e);
         return hit ? startEraserStroke(hit.idx, document.getElementById('result-canvas')) : false;
     }
     if (AppState.clearBaseMode || AppState.colorEraseMode) return false;
-    if (!AppState.fillMode || !AppState.fillColor) return false;
-    const hit = getGridHitFromEvent(e);
+    if (AppState.editor.activeTool !== 'brush' || !AppState.fillMode || !AppState.fillColor) return false;
+    if (e.button !== undefined && e.button !== 0) return false;
+    const canvas = document.getElementById('result-canvas');
+    const container = document.getElementById('result-container');
+    if (e.target && e.target !== canvas && e.target !== container) return false;
+    const hit = getBrushHit(e);
     if (!hit) return false;
-    AppState.paintStroke = { indices: [], prevColors: [], seen: new Set() };
-    paintStrokeCell(hit.idx);
+    AppState.paintStroke = { indices: [], prevColors: [], seen: new Set(), zoomBefore: { ...AppState.zoomState } };
+    paintStrokeAtHit(hit);
     return true;
+}
+
+function getBrushHit(event) {
+    const container = document.getElementById('result-container');
+    const point = event.touches?.[0] || event.changedTouches?.[0] || event;
+    if (container) {
+        const rect = container.getBoundingClientRect();
+        if (point.clientX < rect.left || point.clientX >= rect.right || point.clientY < rect.top || point.clientY >= rect.bottom) return null;
+    }
+    return getGridHitFromEvent(event, true);
+}
+
+function renderBrushResult(canvas) {
+    const before = canvas.getBoundingClientRect();
+    const minX = AppState.renderedMinX || 0, minY = AppState.renderedMinY || 0;
+    renderResult(canvas, AppState.stagedPixelData, AppState.gridWidth, AppState.gridHeight, null);
+    const after = canvas.getBoundingClientRect();
+    // A growing content box must not move existing beads underneath the pointer.
+    AppState.zoomState.x -= after.left - before.left + (minX - AppState.renderedMinX) * 30 * AppState.zoomState.scale;
+    AppState.zoomState.y -= after.top - before.top + (minY - AppState.renderedMinY) * 30 * AppState.zoomState.scale;
+    updateResultTransform(canvas, AppState.zoomState, document.getElementById('zoom-reset-btn'));
+}
+
+function paintStrokeAtHit(hit) {
+    const expanded = expandBrushGrid(hit.gx, hit.gy);
+    if (!expanded) {
+        if (!AppState.paintStroke.limitReported) window.alert('为避免大图占用过多内存，图纸扩展暂限每边 512 格。');
+        AppState.paintStroke.limitReported = true;
+        return;
+    }
+    paintStrokeCell(expanded.idx);
 }
 
 function paintStrokeCell(index) {
@@ -953,7 +990,7 @@ function paintStrokeCell(index) {
     stroke.prevColors.push({ ...current });
     AppState.stagedPixelData[index] = { ...nextColor };
     const canvas = document.getElementById('result-canvas');
-    renderResult(canvas, AppState.stagedPixelData, AppState.gridWidth, AppState.gridHeight, null);
+    renderBrushResult(canvas);
 }
 
 export function moveFillSelection(e) {
@@ -968,23 +1005,30 @@ export function moveFillSelection(e) {
     }
     updateEraserHover(eraseHit?.idx, document.getElementById('result-canvas'));
     if (!AppState.paintStroke) return false;
-    const hit = getGridHitFromEvent(e);
+    const hit = getBrushHit(e);
     if (!hit) return false;
-    paintStrokeCell(hit.idx);
+    paintStrokeAtHit(hit);
     return true;
 }
 
 export function cancelFillSelection() {
+    const wasPainting = Boolean(AppState.paintStroke);
     const stroke = AppState.paintStroke || AppState.eraserStroke;
     if (!stroke) return false;
 
     AppState.paintStroke = null;
     AppState.eraserStroke = null;
-    for (const [position, index] of stroke.indices.entries()) {
+    if (stroke.gridBefore) restoreBrushGrid(stroke.gridBefore);
+    else for (const [position, index] of stroke.indices.entries()) {
         AppState.stagedPixelData[index] = stroke.prevColors[position];
     }
     const canvas = document.getElementById('result-canvas');
-    renderResult(canvas, AppState.stagedPixelData, AppState.gridWidth, AppState.gridHeight, AppState.highlightedColorId);
+    if (wasPainting && stroke.zoomBefore) {
+        Object.assign(AppState.zoomState, stroke.zoomBefore);
+        renderResult(canvas, AppState.stagedPixelData, AppState.gridWidth, AppState.gridHeight, AppState.highlightedColorId);
+        updateResultTransform(canvas, AppState.zoomState, document.getElementById('zoom-reset-btn'));
+    } else if (wasPainting) renderBrushResult(canvas);
+    else renderResult(canvas, AppState.stagedPixelData, AppState.gridWidth, AppState.gridHeight, AppState.highlightedColorId);
     return true;
 }
 
@@ -994,7 +1038,7 @@ export function endFillSelection() {
     if (!stroke) return false;
     AppState.paintStroke = null;
     if (!stroke.indices.length) return false;
-    recordPixelAction({
+    recordPixelAction(stroke.gridBefore ? { beforeGrid: stroke.gridBefore, afterGrid: captureBrushGrid() } : {
         indices: stroke.indices,
         prevColors: stroke.prevColors,
         nextColor: { ...AppState.fillColor }
@@ -1037,6 +1081,9 @@ export function adjustCancel() {
 
     if (AppState.editor.originalPixelData) {
         AppState.stagedPixelData = deepClonePixels(AppState.editor.originalPixelData);
+        AppState.gridWidth = AppState.editor.originalGridWidth || AppState.gridWidth;
+        AppState.gridHeight = AppState.editor.originalGridHeight || AppState.gridHeight;
+        AppState.generatedPixelData = deepClonePixels(AppState.editor.originalGeneratedPixelData);
     }
     exitAdjustLikeMode(true);
     resetGlobalEditorSession();
