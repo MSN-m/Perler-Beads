@@ -229,11 +229,11 @@ export function initZoomEvents(resultContainer, resultCanvas, zoomResetBtn, hand
     // 画布点击（编辑模式）
 
     resultCanvas.addEventListener('click', (e) => {
-        if (AppState.editor?.activeTool === 'pan') return;
         if (suppressNextCanvasClick) {
             suppressNextCanvasClick = false;
             return;
         }
+        if (AppState.editor?.activeTool === 'pan') return;
         handleCanvasClick(e);
     });
 
@@ -242,6 +242,8 @@ export function initZoomEvents(resultContainer, resultCanvas, zoomResetBtn, hand
     // 鼠标平移
 
     resultContainer.addEventListener('mousedown', (e) => {
+        // A fresh gesture must not inherit a drag whose click landed outside the canvas.
+        if (e.button === 0) suppressNextCanvasClick = false;
 
         if (!shouldStartPan(e, resultCanvas)) return;
 

@@ -1,6 +1,7 @@
 /**
  * 拼豆图纸生成器 - 主入口与事件绑定
  */
+import { createDesktopImagePasteHandler } from './features/image-paste.js';
 import { cancelFillSelection } from './features/adjust.js';
 import { AppState } from './state.js';
 import { installMobileCompareGestures, installMobileCompareDivider } from './features/mobile-compare.js?v=20261118-divider';
@@ -188,19 +189,23 @@ const resetProjectForNewImage = () => {
     AppState.selectedEdgeBeadsIndices = [];
 };
 
-const handleImageUpload = (event) => {
-    const file = event.target.files[0];
-    if (!file || isMobileLoadingActive()) return;
+let imageUploadPending = false;
+const loadImageFile = (file) => {
+    if (!file || imageUploadPending || isMobileLoadingActive()) return;
+    imageUploadPending = true;
 
     const loading = beginMobileLoading('upload');
     const onImageError = () => {
-        if (!loading) return;
-        loading.close();
+        imageUploadPending = false;
+        loading?.close();
         window.alert('图片加载失败，请重新选择图片。');
     };
     const reader = new FileReader();
     reader.onerror = onImageError;
-    reader.onabort = () => loading?.close();
+    reader.onabort = () => {
+        imageUploadPending = false;
+        loading?.close();
+    };
     reader.onload = () => {
         const img = new Image();
         img.onerror = onImageError;
@@ -215,6 +220,7 @@ const handleImageUpload = (event) => {
                 goToStep(1);
                 onImageError();
             } finally {
+                imageUploadPending = false;
                 loading?.close();
             }
         };
@@ -262,7 +268,7 @@ document.addEventListener('DOMContentLoaded', () => {
         fileUpload.addEventListener('click', () => {
             fileUpload.value = '';
         });
-        fileUpload.addEventListener('change', handleImageUpload);
+        fileUpload.addEventListener('change', event => loadImageFile(event.target.files[0]));
         document.querySelectorAll('label[for="file-upload"]').forEach(label => {
             label.addEventListener('click', () => {
                 fileUpload.value = '';
@@ -980,6 +986,24 @@ document.addEventListener('DOMContentLoaded', () => {
     }, true);
     const visible = (element) => Boolean(element && !element.classList.contains('hidden') && element.getClientRects().length);
     const modalOpen = () => visible(document.getElementById('delete-confirm-modal')) || visible(document.getElementById('mobile-settings-modal')) || [...document.querySelectorAll('[role="dialog"], dialog[open]')].some(visible);
+    const desktopPasteDevice = () => !window.matchMedia('(pointer: coarse)').matches
+        && !(/iPad|iPhone|Android/.test(navigator.userAgent)
+            || (navigator.maxTouchPoints > 1 && navigator.platform === 'MacIntel'))
+        && !window.xhs?.miniTool;
+    const pasteHint = document.getElementById('desktop-upload-paste-hint');
+    const syncPasteHint = () => {
+        if (pasteHint) pasteHint.hidden = !desktopPasteDevice();
+    };
+    syncPasteHint();
+    window.addEventListener('resize', syncPasteHint);
+    document.addEventListener('paste', createDesktopImagePasteHandler({
+        enabled: () => document.body.dataset.layout === 'workbench'
+            && document.getElementById('workbench-layout')?.dataset.viewport === 'desktop'
+            && desktopPasteDevice() && !AppState.image && !AppState.pixelData.length
+            && !AppState.patternPreviewVisible && !AppState.draftRestorePending
+            && !imageUploadPending && !isMobileLoadingActive() && !modalOpen(),
+        upload: loadImageFile
+    }));
     const shortcutButtons = { brush: 'figma-main-brush-btn', pan: 'figma-main-pan-btn', eyedropper: 'figma-main-eyedropper-btn', palette: 'figma-main-palette-btn', eraser: 'figma-main-eraser-btn' };
     const keyboard = createEditorShortcuts({
         context(event) {

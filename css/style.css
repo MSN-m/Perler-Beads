@@ -5245,3 +5245,7 @@ body[data-layout="workbench"] .crop-edge-handle-x {
 #workbench-layout #result-pane #toggle-compare-preview-btn:disabled::after {
     opacity: .35;
 }
+
+/* Clipboard upload belongs to the desktop empty upload screen only. */
+#desktop-upload-paste-hint { display: none; }
+#workbench-layout[data-viewport="desktop"] #desktop-upload-paste-hint:not([hidden]) { display: block; }

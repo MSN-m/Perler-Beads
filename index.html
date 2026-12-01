@@ -27,7 +27,7 @@
             "./src/features/edge.js": "./src/features/edge.js?v=20261008-ruler-performance-1",
             "./src/features/adjust.js": "./src/features/adjust.js?v=20261130-brush-grid-2",
             "./src/features/delete.js": "./src/features/delete.js?v=20261008-ruler-performance-1",
-            "./src/features/zoom.js": "./src/features/zoom.js?v=20261130-brush-grid-1",
+            "./src/features/zoom.js": "./src/features/zoom.js?v=20261201-picker-click",
             "./src/features/draft-versions.js": "./src/features/draft-versions.js?v=20261118-manual-save",
             "./src/features/tooltips.js": "./src/features/tooltips.js?v=20261118-alt-picker",
             "./src/features/editor-shortcuts.js": "./src/features/editor-shortcuts.js?v=20261118-alt-picker",
@@ -38,7 +38,7 @@
         }
     }
     </script>
-    <script type="module" src="src/main.js?v=20261130-brush-grid-1"></script>
+    <script type="module" src="src/main.js?v=20261201-pc-image-paste"></script>
 </head>
 
 <body data-layout="workbench"
@@ -107,6 +107,7 @@
                         class="bg-white px-16 py-7 text-xl font-bold rounded-xl shadow-sm border border-gray-100 cursor-pointer hover:text-primary hover:shadow-md transition">
                         上传图片
                     </label>
+                    <p id="desktop-upload-paste-hint" hidden class="text-sm text-gray-400">也可以直接粘贴图片 · Ctrl+V / ⌘V</p>
                     <div id="mobile-home">
                         <div class="mobile-home-scroll">
                             <div class="mobile-home-content">
