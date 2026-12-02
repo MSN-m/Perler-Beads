@@ -5249,3 +5249,20 @@ body[data-layout="workbench"] .crop-edge-handle-x {
 /* Clipboard upload belongs to the desktop empty upload screen only. */
 #desktop-upload-paste-hint { display: none; }
 #workbench-layout[data-viewport="desktop"] #desktop-upload-paste-hint:not([hidden]) { display: block; }
+
+#workbench-layout[data-viewport="desktop"] #workbench-upload-empty.is-drag-over::after {
+    content: '松开即可上传图片';
+    position: absolute;
+    inset: 16px;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px dashed #de5387;
+    border-radius: 16px;
+    background: rgba(255, 248, 251, .96);
+    color: #ac285b;
+    font-size: 20px;
+    font-weight: 600;
+    pointer-events: none;
+}

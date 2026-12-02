@@ -2,6 +2,7 @@
  * 拼豆图纸生成器 - 主入口与事件绑定
  */
 import { createDesktopImagePasteHandler } from './features/image-paste.js';
+import { installDesktopImageDrop } from './features/image-drop.js';
 import { cancelFillSelection } from './features/adjust.js';
 import { AppState } from './state.js';
 import { installMobileCompareGestures, installMobileCompareDivider } from './features/mobile-compare.js?v=20261118-divider';
@@ -996,14 +997,23 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     syncPasteHint();
     window.addEventListener('resize', syncPasteHint);
+    const desktopImageImportEnabled = () => document.body.dataset.layout === 'workbench'
+        && document.getElementById('workbench-layout')?.dataset.viewport === 'desktop'
+        && desktopPasteDevice() && !AppState.image && !AppState.pixelData.length
+        && !AppState.patternPreviewVisible && !AppState.draftRestorePending
+        && !imageUploadPending && !isMobileLoadingActive() && !modalOpen();
     document.addEventListener('paste', createDesktopImagePasteHandler({
-        enabled: () => document.body.dataset.layout === 'workbench'
-            && document.getElementById('workbench-layout')?.dataset.viewport === 'desktop'
-            && desktopPasteDevice() && !AppState.image && !AppState.pixelData.length
-            && !AppState.patternPreviewVisible && !AppState.draftRestorePending
-            && !imageUploadPending && !isMobileLoadingActive() && !modalOpen(),
+        enabled: desktopImageImportEnabled,
         upload: loadImageFile
     }));
+    installDesktopImageDrop({
+        zone: document.getElementById('workbench-upload-empty'),
+        enabled: desktopImageImportEnabled,
+        desktop: () => document.body.dataset.layout === 'workbench' && desktopPasteDevice()
+            && document.getElementById('workbench-layout')?.dataset.viewport === 'desktop',
+        upload: loadImageFile,
+        invalid: () => window.alert('请拖入图片文件。')
+    });
     const shortcutButtons = { brush: 'figma-main-brush-btn', pan: 'figma-main-pan-btn', eyedropper: 'figma-main-eyedropper-btn', palette: 'figma-main-palette-btn', eraser: 'figma-main-eraser-btn' };
     const keyboard = createEditorShortcuts({
         context(event) {
